@@ -1,0 +1,30 @@
+name: Jar derle
+on:
+  push:
+    paths: [proje.zip]
+permissions:
+  contents: write
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: ZIP ac
+        run: |
+          unzip -o proje.zip -d proje
+          echo "JAVA=$(cat proje/java-version.txt 2>/dev/null || echo 21)" >> "$GITHUB_ENV"
+          echo "GRADLE=$(cat proje/gradle-version.txt 2>/dev/null || echo 8.14)" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA }}
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: ${{ env.GRADLE }}
+      - name: Derle
+        working-directory: proje
+        run: gradle build --no-daemon
+      - name: Jar yayinla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "jar-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" $(ls proje/build/libs/*.jar | grep -v -- -sources) --title "Jar $GITHUB_RUN_NUMBER" --notes "Lenix Ai"
