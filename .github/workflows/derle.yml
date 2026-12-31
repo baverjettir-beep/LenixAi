@@ -1,4 +1,4 @@
-name: Jar derle
+name: Derle
 on:
   push:
     paths: [proje.zip]
@@ -14,6 +14,7 @@ jobs:
           unzip -o proje.zip -d proje
           echo "JAVA=$(cat proje/java-version.txt 2>/dev/null || echo 21)" >> "$GITHUB_ENV"
           echo "GRADLE=$(cat proje/gradle-version.txt 2>/dev/null || echo 8.14)" >> "$GITHUB_ENV"
+          if find proje -name AndroidManifest.xml | grep -q .; then echo "TASK=assembleDebug" >> "$GITHUB_ENV"; else echo "TASK=build" >> "$GITHUB_ENV"; fi
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -23,8 +24,11 @@ jobs:
           gradle-version: ${{ env.GRADLE }}
       - name: Derle
         working-directory: proje
-        run: gradle build --no-daemon
-      - name: Jar yayinla
+        run: gradle $TASK --no-daemon
+      - name: Yayinla
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "jar-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" $(ls proje/build/libs/*.jar | grep -v -- -sources) --title "Jar $GITHUB_RUN_NUMBER" --notes "Lenix Ai"
+        run: |
+          F=$(find proje -path '*/outputs/apk/*' -name '*.apk')
+          [ -n "$F" ] || F=$(ls proje/build/libs/*.jar | grep -v -- -sources)
+          gh release create "build-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" $F --title "Derleme $GITHUB_RUN_NUMBER" --notes "Lenix Ai"
